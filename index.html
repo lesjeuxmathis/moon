@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Phase de la Lune</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            overscroll-behavior: none; /* Empêche le scroll élastique */
+        }
+
+        #stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+            animation: starScroll 120s linear infinite; /* Ralentie pour moins de CPU */
+        }
+
+        @keyframes starScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .star {
+            position: absolute;
+            width: 1px; /* Réduit pour mobile */
+            height: 1px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle linear infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-0.5rem); } /* Réduit pour mobile */
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        h1 {
+            display: none;
+        }
+
+        .moon-container {
+            position: relative;
+            width: min(60vw, 200px); /* Plus petit sur mobile */
+            height: min(60vw, 200px);
+            margin: 2rem 0;
+            animation: float 6s ease-in-out infinite; /* Plus lent */
+        }
+
+        .moon {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff, #d4d4d4);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.5); /* Ombre réduite */
+            position: relative;
+            overflow: hidden;
+        }
+
+        .moon.waning {
+            transform: scaleX(-1);
+        }
+
+        .moon-shadow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at bottom, #1b2735 0%, #090a0f 100%);
+            border-radius: 50%;
+            transition: transform 0.6s ease-out;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 1.5rem;
+            animation: float 5.5s ease-in-out infinite;
+        }
+
+        .phase-name {
+            font-size: 1.5em; /* Réduit pour mobile */
+            margin-bottom: 0.8rem;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        .details {
+            font-size: 0.9em; /* Réduit pour mobile */
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+
+        .illumination {
+            font-size: 1.2em; /* Réduit pour mobile */
+            margin: 1rem 0;
+            color: #ffd700;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.4); /* Ombre réduite */
+            transition: all 0.4s ease;
+        }
+
+        .loading {
+            font-size: 1.2em;
+            opacity: 0.7;
+        }
+
+        /* Optimisations pour petits écrans */
+        @media (max-width: 600px) {
+            .moon-container {
+                width: min(50vw, 150px);
+                height: min(50vw, 150px);
+            }
+            .phase-name {
+                font-size: 1.2em;
+            }
+            .illumination {
+                font-size: 1em;
+            }
+            .details {
+                font-size: 0.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="stars"></div>
+    
+    <div class="container">
+        <h1>🌙 Phase de la Lune</h1>
+        
+        <div class="moon-container">
+            <div class="moon">
+                <div class="moon-shadow" id="moonShadow"></div>
+            </div>
+        </div>
+        
+        <div class="info" id="info">
+            <div class="loading">Chargement...</div>
+        </div>
+    </div>
+
+    <script>
+        // Générer les étoiles (réduit pour mobile)
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 100; i++) { // Réduit de 150 à 100
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 200 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.animationDuration = (Math.random() * 3 + 2) + 's'; // Plus lent
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        // Calculer la phase de la lune
+        // API Note: La fonction getMoonPhase() peut être utilisée comme une API pour obtenir les données de la phase de la lune.
+        // Tout le monde peut utiliser cette fonction pour récupérer les informations (phase, emoji, illumination, âge, etc.) dans leurs propres projets.
+        function getMoonPhase() {
+            const date = new Date();
+            const knownNewMoon = new Date(2000, 0, 6, 18, 14);
+            const lunarCycle = 29.53058867; // jours
+            
+            const daysSinceNewMoon = (date - knownNewMoon) / (1000 * 60 * 60 * 24);
+            const phase = (daysSinceNewMoon % lunarCycle) / lunarCycle;
+            
+            let phaseIndex = Math.floor(phase * 8);
+            if (phaseIndex >= 8) phaseIndex = 0;
+            
+            const phases = [
+                { name: 'Nouvelle Lune', emoji: '🌑' },
+                { name: 'Premier Croissant', emoji: '🌒' },
+                { name: 'Premier Quartier', emoji: '🌓' },
+                { name: 'Lune Gibbeuse Croissante', emoji: '🌔' },
+                { name: 'Pleine Lune', emoji: '🌕' },
+                { name: 'Lune Gibbeuse Décroissante', emoji: '🌖' },
+                { name: 'Dernier Quartier', emoji: '🌗' },
+                { name: 'Dernier Croissant', emoji: '🌘' }
+            ];
+
+            const illumination = Math.round(50 * (1 - Math.cos(phase * 2 * Math.PI)));
+            const age = Math.round(phase * lunarCycle);
+            
+            return {
+                phase: phases[phaseIndex].name,
+                emoji: phases[phaseIndex].emoji,
+                illumination: illumination,
+                age: age,
+                phaseFraction: phase,
+                date: date.toLocaleDateString('fr-FR', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                })
+            };
+        }
+
+        // Animation fluide avec interpolation
+        let targetIllumination = 0;
+        let currentIllumination = 0;
+        const animationSpeed = 0.1;
+
+        function displayMoonPhase() {
+            const moonData = getMoonPhase();
+            const moon = document.querySelector('.moon');
+            const moonShadow = document.getElementById('moonShadow');
+            const info = document.getElementById('info');
+            
+            targetIllumination = moonData.illumination;
+            
+            const isWaning = moonData.phaseFraction >= 0.5;
+            moon.classList.toggle('waning', isWaning);
+            
+            info.innerHTML = `
+                <div class="phase-name">${moonData.emoji} ${moonData.phase}</div>
+                <div class="illumination">${Math.round(currentIllumination)}% illuminée</div>
+                <div class="details">
+                    Âge de la lune : ${moonData.age} jours<br>
+                    ${moonData.date}
+                </div>
+            `;
+        }
+
+        // Animation loop optimisé pour mobile
+        function animate() {
+            if (Math.abs(currentIllumination - targetIllumination) > 0.1) {
+                currentIllumination += (targetIllumination - currentIllumination) * animationSpeed;
+                document.getElementById('moonShadow').style.transform = `translateX(-${currentIllumination}%)`;
+                document.querySelector('.illumination').textContent = `${Math.round(currentIllumination)}% illuminée`;
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // Initialiser
+        displayMoonPhase();
+        requestAnimationFrame(animate);
+        
+        // Mettre à jour toutes les heures (réduit pour économiser la batterie)
+        setInterval(displayMoonPhase, 3600000);
+
+        // Enregistrement du Service Worker pour le caching offline
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('Service Worker registered:', registration.scope))
+                    .catch(error => console.log('Service Worker registration failed:', error));
+            });
+        }
+    </script>
+</body>
+</html>
